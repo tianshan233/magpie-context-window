@@ -93,7 +93,9 @@ describe("Tier 3: Cross-Feature Pairwise Integration (18 cases covering 66/66 fe
       tailSteps: [sb.makeTranscriptStep({ stepIndex: 201, inputTokens: 25000, cacheReadTokens: 75000, outputTokens: 1000 })],
       filename: "transcript_full.jsonl",
     });
-    const mixedTp = realTp.replace(/^[A-Z]:/, (m) => m.toLowerCase()).replace(/brain/i, "BRAIN").replace(/\\/g, "/");
+    const mixedTp = process.platform === "win32"
+      ? realTp.replace(/^[A-Z]:/, (m) => m.toLowerCase()).replace(/brain/i, "BRAIN").replace(/\\/g, "/")
+      : realTp;
     sb.writeActiveState({ activeConversationId: cid, activeTranscriptPath: mixedTp, updatedTs: Date.now() / 1000 + 60 });
 
     const srv = await sb.startPluginServer();
@@ -397,7 +399,9 @@ describe("Tier 3: Cross-Feature Pairwise Integration (18 cases covering 66/66 fe
       [sb.makeUserInput("Shared Hook"), sb.makeTranscriptStep({ inputTokens: 5000, cacheReadTokens: 15000, outputTokens: 500 })],
       { filename: "transcript_full.jsonl" },
     );
-    const mixedTp = realTp.replace(/^[A-Z]:/, (m) => m.toLowerCase()).replace(/brain/i, "BRAIN").replace(/\\/g, "/");
+    const mixedTp = process.platform === "win32"
+      ? realTp.replace(/^[A-Z]:/, (m) => m.toLowerCase()).replace(/brain/i, "BRAIN").replace(/\\/g, "/")
+      : realTp;
     sb.writeActiveState({ activeConversationId: cid, activeTranscriptPath: mixedTp, updatedTs: Date.now() / 1000 + 60 });
 
     const srv = await sb.spawnPlatformServer({ platform: "win32" });

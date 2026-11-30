@@ -639,11 +639,13 @@ describe("Tier 1: Feature Coverage (60 cases)", () => {
       { filename: "transcript_full.jsonl" },
     );
 
-    const mixedCaseTp = realTp
-      .replace(/^[A-Z]:/, (m) => m.toLowerCase())
-      .replace(/brain/i, "BRAIN")
-      .replace(/logs/i, "LOGS")
-      .replace(/\\/g, "/");
+    const mixedCaseTp = process.platform === "win32"
+      ? realTp
+          .replace(/^[A-Z]:/, (m) => m.toLowerCase())
+          .replace(/brain/i, "BRAIN")
+          .replace(/logs/i, "LOGS")
+          .replace(/\\/g, "/")
+      : realTp;
 
     sb.writeActiveState({
       activeConversationId: cid,

@@ -1314,10 +1314,12 @@ print(json.dumps({
       [sb.makeUserInput("Mixed case HUD"), sb.makeTranscriptStep({ stepIndex: 1, inputTokens: 6000, cacheReadTokens: 0, outputTokens: 0 })],
       { filename: "transcript_full.jsonl" },
     );
-    const mixedTp = realTp
-      .replace(/^[A-Z]:/, (m) => m.toLowerCase())
-      .replace(/brain/i, "BRAIN")
-      .replace(/\\/g, "/");
+    const mixedTp = process.platform === "win32"
+      ? realTp
+          .replace(/^[A-Z]:/, (m) => m.toLowerCase())
+          .replace(/brain/i, "BRAIN")
+          .replace(/\\/g, "/")
+      : realTp;
 
     sb.writeActiveState({
       activeConversationId: cid,

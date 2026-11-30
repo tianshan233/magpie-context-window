@@ -220,7 +220,9 @@ describe("Tier 4: Real-World Application Scenarios (6 workflows)", () => {
       ],
       { filename: "transcript_full.jsonl" },
     );
-    const mixedTp = realTp.replace(/^[A-Z]:/, (m) => m.toLowerCase()).replace(/brain/i, "BRAIN").replace(/\\/g, "/");
+    const mixedTp = process.platform === "win32"
+      ? realTp.replace(/^[A-Z]:/, (m) => m.toLowerCase()).replace(/brain/i, "BRAIN").replace(/\\/g, "/")
+      : realTp;
     sb.writeActiveState({ activeConversationId: cid, activeTranscriptPath: mixedTp, updatedTs: Date.now() / 1000 + 60 });
     sb.writeUsageRows([{ t: "2026-11-30T00:01:00Z", agent: "gw", model: "gpt-5", in: 5000, ep: "/v1/responses" }]);
 
