@@ -149,4 +149,4 @@ python -B hud/context_hud.pyw --self-test
 
 ## License
 
-[MIT](LICENSE) © 2026 Tianshan
+[MITNC-1.1](LICENSE) (`LicenseRef-MITNC-1.1`, MIT + No Capture License, Source-Available — Not OSI Open Source) © 2026 Tianshan

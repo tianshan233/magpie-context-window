@@ -37,7 +37,7 @@
     "antigravity",
     "hud"
   ],
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "engines": {
     "bun": ">=1.4.2",
     "magpie": ">=0.1.1243"
