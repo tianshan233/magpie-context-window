@@ -5,6 +5,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getHudStatus } from "../lib/hud.mjs";
+import { parseTranscript } from "../lib/antigravity.mjs";
+import { DEFAULT_CONFIG } from "../lib/config.mjs";
+import { readGatewayOverview } from "../lib/gateway-usage.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolve(__dirname, "..");
@@ -92,6 +95,49 @@ spec.loader.exec_module(hud)
   const lines = (res.stdout || "").trim().split(/\r?\n/).filter(Boolean);
   return JSON.parse(lines[lines.length - 1]);
 }
+
+describe("JSONL tail boundary parity between the page and HUD", () => {
+  for (const [name, prefix, expected] of [
+    ["exactly 512 KiB", "", [11, 22]],
+    ["LF just before the window", "{}\n", [11, 22]],
+    ["CRLF just before the window", "{}\r\n", [11, 22]],
+    ["LF as the only extra byte", "\n", [11, 22]],
+    ["partial line with a parseable suffix", " ", [22]],
+  ]) {
+    test(name, () => {
+      const tmp = mkdtempSync(join(tmpdir(), "mcw-tail-"));
+      try {
+        // Both readers accept these synthetic records. Keep a second valid step
+        // so the transcript's full-file fallback cannot hide a dropped first row.
+        const row = (n) => JSON.stringify({ type: "PLANNER_RESPONSE", model: "星", in: n, input_tokens: n });
+        const records = [row(11), row(22), ""].join("\r\n");
+        const tail = records + " ".repeat(512 * 1024 - Buffer.byteLength(records));
+        const file = join(tmp, "usage.jsonl");
+        writeFileSync(file, prefix + tail);
+        const gateway = readGatewayOverview(DEFAULT_CONFIG, { configDir: tmp });
+        const transcript = parseTranscript(file);
+        const hud = runPythonProbe(
+          { HOME: tmp, USERPROFILE: tmp, MAGPIE_CONFIG_DIR: tmp, MAGPIE_CONTEXT_STATE_DIR: tmp },
+          `
+def tokens(result):
+    return [s["usedTokens"] for s in result.snapshot["recentSteps"]]
+print(json.dumps([
+    tokens(hud.read_gateway_usage()),
+    tokens(hud.parse_transcript_snapshot("test-tail", hud.get_usage_file())),
+]))
+`,
+        );
+        expect({
+          gateway: gateway.recent.map((r) => r.usedTokens).reverse(),
+          transcript: transcript.history.map((r) => r.usedTokens),
+          hud,
+        }).toEqual({ gateway: expected, transcript: expected, hud: [expected, expected] });
+      } finally {
+        rmSync(tmp, { recursive: true, force: true });
+      }
+    });
+  }
+});
 
 describe("hud/context_hud.pyw unit tests", () => {
   test("has no personal hardcoding and passes --self-test in isolated sandbox without __pycache__", () => {

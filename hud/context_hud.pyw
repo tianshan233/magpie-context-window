@@ -293,6 +293,17 @@ def _split_jsonl_lines(text: str) -> list[str]:
     return [line.rstrip("\r") for line in text.split("\n")]
 
 
+def _read_jsonl_tail(path: Path, size: int) -> list[str]:
+    # 若窗口正好始于行首，前一个字节为 LF，切分后只丢掉空段。
+    start = max(0, size - TAIL_BYTES - 1)
+    with path.open("rb") as f:
+        if start:
+            f.seek(start)
+        raw = f.read(size - start).decode("utf-8", errors="replace")
+    lines = _split_jsonl_lines(raw)
+    return lines[1:] if size > TAIL_BYTES else lines
+
+
 def _parse_iso_or_epoch_ts(raw_val: Any, fallback_mtime: float | None = None) -> float | None:
     ts: float | None = None
     if isinstance(raw_val, (int, float)) and not isinstance(raw_val, bool):
@@ -554,14 +565,7 @@ def parse_transcript_snapshot(conv_id: str, path: Path | None, limit_override: i
     cfg = _load_config()
     size = st.st_size
     try:
-        with path.open("rb") as f:
-            if size > TAIL_BYTES:
-                f.seek(size - TAIL_BYTES)
-                raw = f.read().decode("utf-8", errors="replace")
-                lines = _split_jsonl_lines(raw)[1:]
-            else:
-                raw = f.read().decode("utf-8", errors="replace")
-                lines = _split_jsonl_lines(raw)
+        lines = _read_jsonl_tail(path, size)
     except FileNotFoundError:
         return SnapshotResult(status="empty", path=str(path), conversation_id=conv_id)
     except (PermissionError, OSError) as exc:
@@ -636,14 +640,7 @@ def read_gateway_usage(cfg: dict[str, Any] | None = None, limit_override: int = 
         return SnapshotResult(status="empty", path=str(p))
 
     try:
-        with p.open("rb") as f:
-            start = max(0, size - TAIL_BYTES)
-            if start > 0:
-                f.seek(start)
-            raw = f.read(size - start).decode("utf-8", errors="replace")
-            lines = _split_jsonl_lines(raw)
-            if start > 0 and lines:
-                lines = lines[1:]
+        lines = _read_jsonl_tail(p, size)
     except FileNotFoundError:
         return SnapshotResult(status="empty", path=str(p))
     except (PermissionError, OSError) as exc:
